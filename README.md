@@ -337,28 +337,16 @@ Every operation throws `OidcError` with a `code`:
 
 `error.message` is written by this library and safe to show. What the provider sent is in `providerError` and `providerDescription`. Treat those as untrusted text.
 
-## What is checked
+## Security
 
-- Options: the issuer has no query or fragment, timing options are finite numbers, the secret has at least 32 bytes and the cookie name is a plain token. A wrong value throws when the client or the handlers are created, so a typo cannot switch a check off.
-- Discovery: the document names the configured issuer, and every endpoint uses https. Plain http on loopback is allowed only when the issuer itself uses it.
-- Callback: `state`, `code`, `iss` and `error` appear once, `state` matches in constant time, `iss` matches when present and is required when the provider advertises it, and the pending login belongs to this client and is not too old.
-- ID token: signature, algorithm, `iss`, `aud`, `azp` (required with several audiences), `exp`, `iat`, `nbf`, `nonce`, `sub`, `auth_time` when `maxAgeSeconds` was asked for, and that it is not a logout token. Only the canonical base64url encoding is accepted.
-- Userinfo: the answer is for the same `sub`. A signed answer has a valid signature and names the provider as `iss` and the client in `aud`.
-- Logout token: signature, `iss`, `aud`, `iat` freshness, `exp` when present, the back-channel logout event, `sub` or `sid`, no `nonce`, and a `jti` that was not used before. The request body is read up to 64 KiB.
-- ML-DSA: the `AKP` key names the token's `alg`, its public key has the length of that level, the signature has the length of that level, the private seed has 32 bytes and a given `pub` belongs to it.
-- Client assertions: a new random `jti` each time, a lifetime of 60 seconds, an audience that is the issuer unless told otherwise, and an algorithm the provider accepts. Private keys are refused unless they can sign with a supported algorithm, and RSA keys need 2048 bits.
-- Logins started by the provider: `iss` is exactly the provider's issuer, parameters appear once, and `target_link_uri` is kept only on the origin of the redirect URI, so it cannot redirect elsewhere.
-- form_post: only a posted form of at most 64 KiB is accepted as the callback, and only then is the cookie `SameSite=None`. A query client refuses a posted callback.
-- Provider answers: redirects are not followed, every request has a timeout and reading stops after 1 MiB.
-- Key rotation: tokens straight from the provider and tokens sent to the logout endpoint have separate allowances for fetching the key set again, so forged logout tokens cannot delay a rotation.
-- Cookie: AES-256-GCM with a key derived from `secret` by HKDF, bound to the cookie name, `HttpOnly`, `SameSite=Lax`, `Secure` and `__Host-` on https, cleared after every callback.
-
-Some checks are left to you:
-
-- `acrValues` asks the provider for a level of authentication but does not enforce it. Check `identity.acr` or `identity.amr` when a sign-in must use two factors.
-- Link accounts by `issuer` and `subject`. Link by email only when `emailVerified` is true and you trust the provider to verify addresses.
-- The default replay store lives in memory. With several instances, pass a shared `replayStore`.
-- When you call `verifyIdToken` yourself on a token from elsewhere, pass the `nonce` you expect.
+- **Tokens:** every ID token, logout token and signed userinfo answer is checked for signature, issuer, audience, expiry, nonce and subject. `none`, HMAC algorithms, RSA keys under 2048 bits and algorithms the provider does not advertise are refused.
+- **Callback:** `state` is compared in constant time, PKCE uses S256, the RFC 9207 issuer check stops mix-up attacks and repeated parameters are refused.
+- **Back-channel logout:** only fresh tokens are accepted, each `jti` once, with bodies capped at 64 KiB.
+- **Pending login cookie:** sealed with AES-256-GCM, `HttpOnly`, `Secure` with the `__Host-` prefix on https, and cleared after every callback.
+- **Provider requests:** https only, no redirects followed, and a timeout and a 1 MiB cap on every answer.
+- **Client authentication:** signed assertions get a new `jti`, a 60 second lifetime and the issuer as audience.
+- **Redirects:** `returnTo` and `target_link_uri` always stay on your own site.
+- **Configuration:** an invalid option throws at startup instead of quietly weakening a check.
 
 ## Support
 
