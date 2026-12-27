@@ -1,0 +1,10 @@
+{
+	"name": "@rabbit-company/oidc",
+	"version": "1.0.0",
+	"exports": {
+		".": "./src/oidc.ts"
+	},
+	"publish": {
+		"include": ["LICENSE", "README.md", "src/**/*.ts"]
+	}
+}

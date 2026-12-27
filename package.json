@@ -1,0 +1,51 @@
+{
+	"name": "@rabbit-company/oidc",
+	"version": "1.0.0",
+	"description": "Lightweight OpenID Connect client for sign-in with PKCE, ID token verification and back-channel logout, built on Web Crypto with no dependencies",
+	"main": "./module/oidc.js",
+	"types": "./module/oidc.d.ts",
+	"exports": {
+		".": {
+			"types": "./module/oidc.d.ts",
+			"default": "./module/oidc.js"
+		}
+	},
+	"type": "module",
+	"sideEffects": false,
+	"homepage": "https://github.com/Rabbit-Company/OIDC-JS",
+	"funding": "https://rabbit-company.com/donation",
+	"author": "Rabbit Company <info@rabbit-company.com>",
+	"license": "MIT",
+	"private": false,
+	"engines": {
+		"node": ">=22"
+	},
+	"scripts": {
+		"build": "bun run build.ts",
+		"test": "bun test",
+		"typecheck": "bun check"
+	},
+	"files": [
+		"module/*.js",
+		"module/*.d.ts"
+	],
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/Rabbit-Company/OIDC-JS.git"
+	},
+	"keywords": [
+		"oidc",
+		"openid-connect",
+		"oauth2",
+		"sso",
+		"single-sign-on",
+		"pkce",
+		"jwt",
+		"jwks",
+		"backchannel-logout",
+		"rfc9207"
+	],
+	"devDependencies": {
+		"@types/bun": "latest"
+	}
+}
