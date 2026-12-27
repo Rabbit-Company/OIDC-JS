@@ -42,6 +42,13 @@ export class OidcError extends Error {
 	/** The HTTP status of the provider's answer, when there was one. */
 	readonly status?: number;
 
+	/**
+	 * Creates an error with a code and, when the provider answered, what it said.
+	 *
+	 * @param code - What kind of failure this is.
+	 * @param message - A message written by this package, safe to show to users.
+	 * @param details - The provider's error, its description, the HTTP status and the underlying cause.
+	 */
 	constructor(
 		code: OidcErrorCode,
 		message: string,

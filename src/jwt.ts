@@ -31,23 +31,37 @@ export const SUPPORTED_ALGORITHMS: readonly JwsAlgorithm[] = [
 
 /** A public key from a JSON Web Key Set. */
 export interface PublicJwk {
+	/** The key type: `RSA`, `EC`, `OKP` or `AKP`. */
 	kty: string;
+	/** The key id that tokens name in their header. */
 	kid?: string;
+	/** What the key is for. Only `sig` keys verify tokens. */
 	use?: string;
+	/** The algorithm the key is for. */
 	alg?: string;
+	/** The operations the key may be used for. */
 	key_ops?: string[];
+	/** The curve of an `EC` or `OKP` key. */
 	crv?: string;
+	/** The modulus of an `RSA` key. */
 	n?: string;
+	/** The exponent of an `RSA` key. */
 	e?: string;
+	/** The x coordinate of an `EC` key, or the public key of an `OKP` key. */
 	x?: string;
+	/** The y coordinate of an `EC` key. */
 	y?: string;
+	/** The public key of an `AKP` key, as RFC 9964 describes. */
 	pub?: string;
+	/** Any other member of the key. */
 	[member: string]: unknown;
 }
 
 /** A decoded token whose signature has been verified. */
 export interface VerifiedJwt {
+	/** The decoded protected header. */
 	header: Record<string, unknown>;
+	/** The decoded claims. */
 	payload: Record<string, unknown>;
 }
 
@@ -262,6 +276,8 @@ export class JwksCache {
 	#imported = new Map<string, Promise<CryptoKey>>();
 
 	/**
+	 * Creates a cache for one key set. Nothing is fetched until keys are needed.
+	 *
 	 * @param uri - The `jwks_uri` of the provider.
 	 * @param options - Cache timing and the fetch function to use.
 	 */
@@ -418,8 +434,11 @@ export async function verifyJws(
 
 /** A private key ready to sign, with the algorithm it signs with. */
 export interface ClientSigningKey {
+	/** The private key, imported for signing. */
 	key: CryptoKey;
+	/** The algorithm it signs with. */
 	alg: JwsAlgorithm;
+	/** The key id put in the header of signed tokens. */
 	kid?: string;
 	/** The public half as a JWK, or `null` when it cannot be read from a non-extractable `CryptoKey`. */
 	publicJwk: PublicJwk | null;

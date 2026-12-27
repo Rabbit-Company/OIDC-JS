@@ -1,6 +1,7 @@
 import { OidcError, type OidcErrorCode } from "./errors.ts";
 import { isRecord } from "./encoding.ts";
 
+/** A function with the signature of the global `fetch`, for tests, proxies or custom TLS settings. */
 export type Fetcher = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
 
 const MAX_BODY_BYTES = 1024 * 1024;

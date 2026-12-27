@@ -113,24 +113,43 @@ export interface OidcClientOptions {
 
 /** The parts of a provider's discovery document this package uses. */
 export interface ProviderMetadata {
+	/** The provider's issuer identifier. It must equal the configured issuer. */
 	issuer: string;
+	/** Where the browser is sent to sign in. */
 	authorization_endpoint: string;
+	/** Where authorization codes and refresh tokens are exchanged for tokens. */
 	token_endpoint: string;
+	/** Where the provider's public signing keys are published. */
 	jwks_uri: string;
+	/** Where claims about the signed-in user can be read with an access token. */
 	userinfo_endpoint?: string;
+	/** Where the browser is sent to sign out at the provider. */
 	end_session_endpoint?: string;
+	/** Where tokens are revoked, as RFC 7009 describes. */
 	revocation_endpoint?: string;
+	/** Where authorization requests are pushed, as RFC 9126 describes. */
 	pushed_authorization_request_endpoint?: string;
+	/** Whether every client must use pushed authorization requests. */
 	require_pushed_authorization_requests?: boolean;
+	/** Response modes the provider supports, such as `query` and `form_post`. */
 	response_modes_supported?: string[];
+	/** Algorithms the provider accepts for client assertions. */
 	token_endpoint_auth_signing_alg_values_supported?: string[];
+	/** Algorithms the provider signs ID tokens with. */
 	id_token_signing_alg_values_supported?: string[];
+	/** Algorithms the provider signs userinfo answers with. */
 	userinfo_signing_alg_values_supported?: string[];
+	/** Client authentication methods the token endpoint supports. */
 	token_endpoint_auth_methods_supported?: string[];
+	/** PKCE methods the provider supports. */
 	code_challenge_methods_supported?: string[];
+	/** Whether the provider adds the `iss` parameter to its callbacks, as RFC 9207 describes. */
 	authorization_response_iss_parameter_supported?: boolean;
+	/** Whether the provider supports back-channel logout. */
 	backchannel_logout_supported?: boolean;
+	/** Whether back-channel logout tokens carry the `sid` claim. */
 	backchannel_logout_session_supported?: boolean;
+	/** Any other member of the discovery document. */
 	[member: string]: unknown;
 }
 
@@ -141,13 +160,21 @@ export interface ProviderMetadata {
  * session. It holds the PKCE verifier, so it must stay secret.
  */
 export interface PendingLogin {
+	/** The `state` sent to the provider, which the callback must return. */
 	state: string;
+	/** The `nonce` sent to the provider, which the ID token must contain. */
 	nonce: string;
+	/** The PKCE code verifier. */
 	codeVerifier: string;
+	/** The issuer of the client that started the login. */
 	issuer: string;
+	/** The client id of the client that started the login. */
 	clientId: string;
+	/** The redirect URI of the client that started the login. */
 	redirectUri: string;
+	/** When the login was started, in milliseconds since the epoch. */
 	createdAt: number;
+	/** The `max_age` that was asked for, in seconds. */
 	maxAgeSeconds?: number;
 }
 
@@ -191,10 +218,13 @@ export interface OidcIdentity {
 	issuer: string;
 	/** The provider's stable id for the user. Link accounts by issuer and subject, not by email. */
 	subject: string;
+	/** The email address, from `email`. */
 	email: string | null;
 	/** Whether the provider says it verified the email address. */
 	emailVerified: boolean;
+	/** The full name, from `name`. */
 	name: string | null;
+	/** The username, from `preferred_username`. */
 	preferredUsername: string | null;
 	/** The provider's session id, used by back-channel logout. */
 	sessionId: string | null;
@@ -214,28 +244,37 @@ export interface OidcIdentity {
 
 /** Tokens returned by the token endpoint. */
 export interface TokenSet {
+	/** The ID token. Empty after a refresh that returned none. */
 	idToken: string;
+	/** The access token, for the userinfo endpoint or the provider's APIs. */
 	accessToken?: string;
+	/** The refresh token, when the provider issued one. */
 	refreshToken?: string;
+	/** The token type, normally `Bearer`. */
 	tokenType?: string;
 	/** When the access token expires, in milliseconds since the epoch. */
 	expiresAt?: number;
+	/** The scopes that were granted, when the provider said. */
 	scope?: string;
 }
 
 /** The result of {@link OidcClient.finishLogin}. */
 export interface LoginResult {
+	/** Who signed in. */
 	identity: OidcIdentity;
+	/** The tokens the provider returned. */
 	tokens: TokenSet;
 }
 
 /** A verified back-channel logout request. */
 export interface LogoutRequest {
+	/** The issuer of the logout token. */
 	issuer: string;
 	/** The user to sign out, when the provider named one. */
 	subject: string | null;
 	/** The provider session to end, when the provider named one. */
 	sessionId: string | null;
+	/** Every claim of the verified logout token. */
 	claims: Record<string, unknown>;
 }
 
@@ -245,6 +284,7 @@ export interface EndSessionOptions {
 	idTokenHint?: string;
 	/** Where the provider sends the browser afterwards. It must be registered at the provider. */
 	postLogoutRedirectUri?: string;
+	/** A value the provider passes back to the post logout redirect URI. */
 	state?: string;
 }
 
@@ -357,8 +397,11 @@ function formEncode(value: string): string {
  * ```
  */
 export class OidcClient {
+	/** The configured issuer URL. */
 	readonly issuer: string;
+	/** The client id registered at the provider. */
 	readonly clientId: string;
+	/** The callback URL registered at the provider. */
 	readonly redirectUri: string;
 	/** How the provider sends the browser back. */
 	readonly responseMode: ResponseMode;
@@ -387,6 +430,8 @@ export class OidcClient {
 	#loading: Promise<{ value: ProviderMetadata; keys: JwksCache }> | null = null;
 
 	/**
+	 * Creates a client for one provider and one client registration. Nothing is fetched until the first operation.
+	 *
 	 * @param options - The provider and client registration.
 	 * @throws {OidcError} With code `invalid_configuration` when an option is not usable.
 	 */
@@ -1104,6 +1149,13 @@ export class OidcClient {
 		return result;
 	}
 
+	/**
+	 * Builds the URL that signs the user out at the provider, as OpenID Connect RP-Initiated Logout describes.
+	 *
+	 * @param options - The ID token hint, where to go afterwards and a state value.
+	 * @returns The URL to send the browser to, or `null` when the provider has no end session endpoint.
+	 * @throws {OidcError} With code `invalid_configuration` when the post logout redirect URI is not usable.
+	 */
 	async endSessionUrl(options: EndSessionOptions = {}): Promise<string | null> {
 		const { value: metadata } = await this.#provider();
 		if (!metadata.end_session_endpoint) return null;
